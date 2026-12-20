@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>菲涅尔半波带实验室 · 光路 / 衍射屏 / 相量</title>
+<style>
+:root{
+  --bg:#060a12; --panel:rgba(14,22,36,.82); --line:rgba(96,140,190,.20);
+  --txt:#dbe6f4; --dim:#8ea3bd; --dim2:#6b8099;
+  --accent:#39c6d8; --warm:#f2b544; --bad:#ff6b6b; --ok:#5ee0a0;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Cascadia Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(1100px 620px at 18% -12%,rgba(48,110,170,.16),transparent 62%),
+    radial-gradient(900px 520px at 92% 108%,rgba(120,70,180,.13),transparent 60%),
+    var(--bg);
+  color:var(--txt);
+  font:13px/1.55 "Segoe UI",system-ui,-apple-system,"Microsoft YaHei",sans-serif;
+  overflow:hidden;
+  display:flex;flex-direction:column;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.014) 0 1px,transparent 1px 3px);
+  mix-blend-mode:overlay;
+}
+header{
+  display:flex;align-items:baseline;gap:14px;
+  padding:12px 20px 10px;border-bottom:1px solid var(--line);
+}
+.brand{font:600 15px/1 var(--mono);letter-spacing:.14em}
+.brand em{font-style:normal;color:var(--accent)}
+.sub{color:var(--dim);font-size:11.5px}
+.hint{margin-left:auto;color:var(--dim2);font-size:10.5px;font-family:var(--mono)}
+
+main{
+  display:grid;grid-template-columns:286px minmax(320px,1fr) minmax(320px,1fr);
+  gap:12px;padding:12px 16px;flex:1 1 auto;min-height:0;
+}
+.card{
+  position:relative;background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;padding:10px 11px;display:flex;flex-direction:column;min-height:0;overflow:hidden;
+  backdrop-filter:blur(7px);
+}
+.card > .hd{
+  display:flex;align-items:baseline;gap:8px;margin-bottom:8px;flex:0 0 auto;
+}
+.card > .hd b{font:600 11.5px/1 var(--mono);letter-spacing:.1em;color:var(--accent)}
+.card > .hd span{font-size:10.5px;color:var(--dim2);margin-left:auto;font-family:var(--mono)}
+.cvwrap{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
+canvas{display:block;border-radius:6px}
+#cvRay{background:radial-gradient(circle at 50% 50%,#0a1424,#050a12 70%);cursor:default}
+#cvScr{cursor:crosshair;background:#05070c}
+#cvPh{background:#05070c}
+
+footer{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex:0 0 auto;
+  padding:8px 16px;border-top:1px solid var(--line);
+  background:rgba(8,14,24,.72);position:relative;
+}
+.modes{display:flex;gap:5px;flex-wrap:wrap;max-width:46%}
+.modes button{
+  font:11px/1 var(--mono);color:var(--dim);background:rgba(30,48,72,.5);
+  border:1px solid var(--line);border-radius:6px;padding:6px 9px;cursor:pointer;
+}
+.modes button:hover{color:var(--txt);border-color:rgba(96,180,220,.45)}
+.modes button.on{color:#06121a;background:var(--accent);border-color:var(--accent);font-weight:700}
+.sl{display:flex;align-items:center;gap:8px}
+.sl label{font-size:10.5px;color:var(--dim2);font-family:var(--mono);white-space:nowrap}
+.sl input[type=range]{width:104px;accent-color:var(--accent)}
+.sl b{font:600 11px var(--mono);color:var(--txt);min-width:52px;text-align:right}
+.sp{width:1px;height:22px;background:var(--line)}
+.read{display:flex;gap:14px;margin-left:auto;font-family:var(--mono)}
+.read div{display:flex;flex-direction:column;line-height:1.15}
+.read i{font-style:normal;font-size:9.5px;color:var(--dim2)}
+.read b{font-size:13px;font-weight:600}
+.read b.ok{color:var(--ok)} .read b.warm{color:var(--warm)} .read b.dim{color:var(--dim)}
+.note{
+  position:absolute;left:12px;bottom:8px;font-size:10px;color:var(--dim2);
+  font-family:var(--mono);pointer-events:none;
+}
+.tag{display:inline-block;font:9.5px var(--mono);color:var(--dim2);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+
+footer{flex-direction:column;align-items:stretch;gap:7px;padding:8px 16px}
+.frow{display:flex;align-items:center;gap:12px;min-width:0}
+.frow .modes{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
+.frow .modes::-webkit-scrollbar{height:0}
+.frow .modes button{padding:5px 8px;font-size:10.5px;white-space:nowrap}
+.fhint{font:10px var(--mono);color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.read{margin-left:auto;gap:12px;flex-wrap:nowrap}
+.read div{display:flex;flex-direction:column;align-items:flex-end;gap:1px;min-width:0}
+.read i{font-style:normal;white-space:nowrap}
+.read i{font-size:9px}
+.read b{font-size:12.5px}
+.sl input[type=range]{width:84px}
+.fhint{max-width:420px}
+.note{font-size:9.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">FRESNEL <em>ZONE LAB</em></div>
+  <div class="sub">菲涅尔半波带实验室 · 一束光怎么被“一圈一圈”地拆开，又怎么合成</div>
+  <div class="hint">点衍射屏任一点 → 右栏给出该点的半波带相量；拖滑块看 z、a、λ 的作用</div>
+</header>
+
+<main>
+  <section class="card" id="cardRay">
+    <div class="hd"><b>① 光路</b><span id="rayInfo">—</span></div>
+    <div class="cvwrap"><canvas id="cvRay" width="512" height="720"></canvas></div>
+    <div class="note" id="rayNote"></div>
+  </section>
+
+  <section class="card" id="cardScr">
+    <div class="hd"><b>② 衍射屏 I/I₀</b><span id="scrInfo">—</span></div>
+    <div class="cvwrap"><canvas id="cvScr" width="256" height="256"></canvas></div>
+    <div class="note" id="scrNote">亮度 = I/I₀（对数压缩）；点一下选点 P</div>
+  </section>
+
+  <section class="card" id="cardPh">
+    <div class="hd"><b>③ 相量图（P 点）</b><span id="phInfo">—</span></div>
+    <div class="cvwrap"><canvas id="cvPh" width="512" height="512"></canvas></div>
+    <div class="note" id="phNote">每转半圈 = 一个半波带</div>
+  </section>
+</main>
+
+<footer>
+  <div class="frow">
+    <div class="modes" id="modes"></div>
+    <div class="fhint" id="modeHint"></div>
+  </div>
+  <div class="frow">
+    <div class="sl"><label>孔径 a</label><input type="range" id="rA" min="0.05" max="3" step="0.01" value="0.50"><b id="vA">0.50 mm</b></div>
+    <div class="sl"><label>距离 z</label><input type="range" id="rZ" min="20" max="500" step="1" value="100"><b id="vZ">100 mm</b></div>
+    <div class="sl"><label>波长 λ</label><input type="range" id="rL" min="400" max="700" step="1" value="530"><b id="vL">530 nm</b></div>
+    <div class="sp"></div>
+    <div class="read">
+      <div><i>半波带数 k</i><b id="oK">—</b></div>
+      <div><i>A′/A₀</i><b id="oA" class="warm">—</b></div>
+      <div><i>I′/I₀ 相量</i><b id="oI" class="warm">—</b></div>
+      <div><i>I/I₀ 屏</i><b id="oIf" class="ok">—</b></div>
+      <div><i>两法偏差</i><b id="oD" class="dim">—</b></div>
+    </div>
+  </div>
+</footer>
+<script>
+/* ============ 物理核心 ============
+   菲涅尔近轴衍射，单位制：长度 mm、波长 nm→mm。
+   无量纲 u = r²/(λz)：第 k 个半波带的边界恰好是 u = k（相位差 π）。
+   轴心/任一点 P 的复振幅（基尔霍夫-菲涅尔，方位角权重精确）：
+       E(P) = ∫₀^{Umax} w_P(u) · e^{iπu} du ,   w_P(u) = 半径 r=√(uλz) 的圆周上透光比例
+   归一化：自由传播 A₀ = |∫₀^∞ e^{iπu}du| = 1/π ⇒ A′/A₀ = π|E|。
+     · 只留第 1 带 → |E|=2/π → A′=2 → I/I₀=4
+     · 圆屏挡掉前 1.5 带 → E 与自由场相减 → A′≈1 → 泊松亮斑
+   屏上二维强度用菲涅尔传递函数 FFT：H(f)=exp(-iπλz f²)，|H|=1 保能量，
+   所以直射振幅=1，I/I₀ = |U|²，无需额外标定。
+   ================================== */
+const P = { mode:'free', a:0.50, z:100, lam:530, px:0, py:0 };
+const lamMM = () => P.lam * 1e-6;          // nm → mm
+const lz    = () => lamMM() * P.z;         // λz, mm²
+const UMAX_GRID = 30;                      // 相量积分上限（带数）
+const AZ = 96;                             // 方位角采样数
+
+/* 挡板透过率：x,y 为挡板平面上的 mm 坐标 */
+function maskAt(x, y){
+  const LZ = lz(), u = (x*x + y*y) / LZ;
+  switch(P.mode){
+    case 'free': return 1;
+    case 'a': return (u >= 1 && u <= 1.5) ? 1 : 0;
+    case 'b': return (u >= 2 && u <= 2.5) ? 1 : 0;
+    case 'c': return (x > 0 && u >= 1 && u <= 2) ? 1 : 0;
+    case 'd': return (x > 0 && u >= 0 && u <= 1) ? 1 : 0;
+    case 'e': return (u >= 1.5) ? 1 : 0;
+    case 'f': return (x > 0 || y > 0) ? 1 : 0;
+    case 'hole': { const r = P.a * 0.5; return (x*x + y*y <= r*r) ? 1 : 0; }
+    case 'zp': return (u <= 8 && (Math.floor(u) % 2 === 0)) ? 1 : 0;
+  }
+  return 0;
+}
+/* 模式是否在径向上“有外边界”（决定积分上限与是否要阻尼收敛） */
+function modeBounded(){
+  return isFinite(uOuter());
+}
+/* 该模式的径向最大 u（有界时） */
+function uOuter(){
+  switch(P.mode){
+    case 'a': return 1.5;
+    case 'b': return 2.5;
+    case 'c': return 2.0;
+    case 'd': return 1.0;
+    case 'zp': return 8.0;
+    case 'hole': return Math.pow(P.a*0.5, 2) / lz();
+    default: return Infinity;
+  }
+}
+/* 点 P 处、半径 r 的圆周上透光比例（方位角平均） */
+function azWeight(px, py, r){
+  if (r < 1e-12) return maskAt(px, py);
+  let s = 0;
+  for (let i = 0; i < AZ; i++){
+    const th = i * 2 * Math.PI / AZ;
+    s += maskAt(px + r*Math.cos(th), py + r*Math.sin(th));
+  }
+  return s / AZ;
+}
+/* 相量积分：E = ∫ w(u) e^{iπu} du，归一化到自由场 A₀ = 1/π ⇒ A′/A₀ = π|E|
+   · 有外边界：直接积到 uOuter
+   · 无外边界（自由 / 圆屏 / 四分之一遮挡）：积到 U=200，再与 U−1（半个相位周期）的结果取平均
+     —— 这恰好抵消 e^{iπu} 的基本振荡，得到阿贝尔极限，不需要人为阻尼 */
+function phasor(px, py){
+  const bounded = modeBounded();
+  const uTop = bounded ? Math.min(uOuter(), UMAX_GRID) : 200;
+  const N = 6000, du = uTop / N, uSnap = uTop - 1;
+  let re = 0, im = 0, re2 = 0, im2 = 0;
+  const path = [[0, 0, 0]];
+  const zoneSeg = [];
+  for (let i = 0; i <= N; i++){
+    const u = i * du, r = Math.sqrt(u * lz());
+    const d = azWeight(px, py, r) * du;
+    const c = Math.cos(Math.PI * u), s = Math.sin(Math.PI * u);
+    re += d * c; im += d * s;
+    if (u <= uSnap + 1e-12){ re2 += d * c; im2 += d * s; }
+    const k = Math.floor(u + 1e-9);
+    if (!zoneSeg[k]) zoneSeg[k] = [0, 0];
+    zoneSeg[k][0] += d * c; zoneSeg[k][1] += d * s;
+    if (i % 2 === 0) path.push([re, im, u]);
+  }
+  let Er = re, Ei = im;
+  if (!bounded){ Er = 0.5*(re + re2); Ei = 0.5*(im + im2); }
+  const mag = Math.hypot(Er, Ei);
+  return { re: Er, im: Ei, mag, A: Math.PI * mag, path, zoneSeg, uTop, unbounded: !bounded };
+}
+
+/* ---------- FFT（radix-2，就地） ---------- */
+function fft1(re, im, n, inv){
+  for (let i = 1, j = 0; i < n; i++){
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j){ let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+  }
+  for (let len = 2; len <= n; len <<= 1){
+    const ang = 2 * Math.PI / len * (inv ? 1 : -1);
+    const wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len){
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++){
+        const ur = re[i+k], ui = im[i+k];
+        const vr = re[i+k+len/2]*cr - im[i+k+len/2]*ci;
+        const vi = re[i+k+len/2]*ci + im[i+k+len/2]*cr;
+        re[i+k] = ur + vr; im[i+k] = ui + vi;
+        re[i+k+len/2] = ur - vr; im[i+k+len/2] = ui - vi;
+        const ncr = cr*wr - ci*wi; ci = cr*wi + ci*wr; cr = ncr;
+      }
+    }
+  }
+  if (inv){ for (let i = 0; i < n; i++){ re[i] /= n; im[i] /= n; } }
+}
+function fft2(re, im, n, inv){
+  const ar = new Float64Array(n), ai = new Float64Array(n);
+  for (let y = 0; y < n; y++){
+    for (let x = 0; x < n; x++){ ar[x] = re[y*n+x]; ai[x] = im[y*n+x]; }
+    fft1(ar, ai, n, inv);
+    for (let x = 0; x < n; x++){ re[y*n+x] = ar[x]; im[y*n+x] = ai[x]; }
+  }
+  for (let x = 0; x < n; x++){
+    for (let y = 0; y < n; y++){ ar[y] = re[y*n+x]; ai[y] = im[y*n+x]; }
+    fft1(ar, ai, n, inv);
+    for (let y = 0; y < n; y++){ re[y*n+x] = ar[y]; im[y*n+x] = ai[y]; }
+  }
+}
+
+/* ---------- 屏上强度场 ---------- */
+const FIELD = { N:256, Lx:2, I:null, iMax:0, ug:0 };
+function computeField(){
+  const N = FIELD.N, LZ = lz();
+  let Lx;
+  if (P.mode === 'hole') Lx = Math.max(1.8 * P.a, 10 * LZ / P.a);   // 几何陷阱 + 几条衍射条纹
+  else Lx = (P.mode === 'zp' ? 10 : P.mode === 'e' ? 5 : 8) * Math.sqrt(LZ);                                       // 半波带尺度 √(λz)
+  Lx = Math.min(Math.max(Lx, 0.20), 30);
+  const dx = Lx / N, half = N / 2;
+  const re = new Float64Array(N*N), im = new Float64Array(N*N);
+  for (let gy = 0; gy < N; gy++){
+    const y = (gy - half + 0.5) * dx;
+    for (let gx = 0; gx < N; gx++){
+      const x = (gx - half + 0.5) * dx;
+      re[gy*N+gx] = maskAt(x, y);
+    }
+  }
+  fft2(re, im, N, false);
+  // 传递函数 H = exp(-iπλz f²)，f 单位 1/mm；带限抑制混叠
+  const fLim = 1.20 * Lx / (2 * LZ);
+  for (let ky = 0; ky < N; ky++){
+    const fy = (ky < half ? ky : ky - N) / Lx;
+    for (let kx = 0; kx < N; kx++){
+      const fx = (kx < half ? kx : kx - N) / Lx;
+      const f2 = fx*fx + fy*fy;
+      const att = Math.exp(-Math.pow(Math.sqrt(f2) / fLim, 4));
+      const ph = -Math.PI * LZ * f2;
+      const hr = Math.cos(ph) * att, hi = Math.sin(ph) * att;
+      const a = re[ky*N+kx], b = im[ky*N+kx];
+      re[ky*N+kx] = a*hr - b*hi; im[ky*N+kx] = a*hi + b*hr;
+    }
+  }
+  fft2(re, im, N, true);
+  const I = new Float32Array(N*N);
+  let mx = 0;
+  for (let i = 0; i < N*N; i++){
+    const v = re[i]*re[i] + im[i]*im[i];
+    I[i] = v; if (v > mx) mx = v;
+  }
+  FIELD.Lx = Lx; FIELD.I = I; FIELD.iMax = mx; FIELD.ug = Math.pow(Lx/2, 2) / LZ;
+  FIELD.dx = dx;
+  return FIELD;
+}
+/* 屏幕像素 → 物理坐标（mm） */
+function screenToPhys(ix, iy){
+  const N = FIELD.N, dx = FIELD.dx;
+  return [(ix - N/2 + 0.5) * dx, (iy - N/2 + 0.5) * dx];
+}
+function fieldAt(x, y){
+  const N = FIELD.N, dx = FIELD.dx;
+  const gx = Math.round(x/dx + N/2 - 0.5), gy = Math.round(y/dx + N/2 - 0.5);
+  if (gx < 0 || gy < 0 || gx >= N || gy >= N) return 0;
+  return FIELD.I[gy*N + gx];
+}
+
+/* 模式表 */
+const MODES = [
+  { k:'free',  name:'自由',            tip:'无遮挡：半波带逐带抵消，I/I₀ = 1' },
+  { k:'a',     name:'第2带前',      tip:'u∈[1,1.5]：A′/A₀ = √2，I/I₀ = 2' },
+  { k:'b',     name:'第3带前',      tip:'u∈[2,2.5]：与第2带同相，√2' },
+  { k:'c',     name:'右半+第2带',   tip:'x>0 且 u∈[1,2]：A′/A₀ = 1' },
+  { k:'d',     name:'右半+第1带',   tip:'x>0 且 u∈[0,1]：A′/A₀ = 1' },
+  { k:'e',     name:'圆屏泊松斑',    tip:'挡掉 u<1.5：中心仍然亮，I/I₀ ≈ 1' },
+  { k:'f',     name:'挡左下一块',    tip:'透光 3/4 → A′/A₀ = 0.75，I/I₀ = 0.5625' },
+  { k:'hole',  name:'圆孔 Øa',       tip:'物理口径：k = a²/(4λz)，文件里可拖 a' },
+  { k:'zp',    name:'波带片',        tip:'奇数带全透，同相叠加：轴心极亮' }
+];
+
+
+/* ============ 绘图 ============ */
+const $ = s => document.querySelector(s);
+const cvRay = $('#cvRay'), cvScr = $('#cvScr'), cvPh = $('#cvPh');
+const gRay = cvRay.getContext('2d'), gScr = cvScr.getContext('2d'), gPh = cvPh.getContext('2d');
+const ZC = ['#39c6d8','#5ee0a0','#f2b544','#ff8f5e','#ff6b9d','#b78cff','#7cc4ff','#9fe870'];
+const offScr = document.createElement('canvas'); offScr.width = offScr.height = 256;
+const gOff = offScr.getContext('2d');
+const IREF = 60;                       // 色标上限：I/I₀ = 60
+
+/* 让 canvas 的像素尺寸跟随容器（按 dpr 放大后做逻辑坐标变换） */
+function fit(cv, square){
+  const par = cv.parentElement.getBoundingClientRect();
+  let w = Math.max(80, par.width - 2), h = Math.max(80, par.height - 2);
+  if (square){ const s = Math.min(w, h); w = h = s; }
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  cv._dpr = dpr;
+  cv.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [w, h];
+}
+const dims = cv => [cv.width / cv._dpr, cv.height / cv._dpr];
+function fitAll(){
+  fit(cvRay, false); fit(cvScr, true); fit(cvPh, false);
+}
+
+/* ---- ② 衍射屏 ---- */
+function drawScreen(){
+  const [W, H] = dims(cvScr);
+  const N = FIELD.N, I = FIELD.I;
+  const img = gOff.createImageData(N, N);
+  const d = img.data;
+  const EDGE = 3;   // 最外 3 像素是 FFT 周期边界，不代表物理结果
+  for (let i = 0; i < N*N; i++){
+    const gx0 = i % N, gy0 = (i / N) | 0;
+    if (gx0 < EDGE || gy0 < EDGE || gx0 >= N - EDGE || gy0 >= N - EDGE){
+      const o0 = i * 4; d[o0] = 6; d[o0+1] = 10; d[o0+2] = 18; d[o0+3] = 255; continue;
+    }
+    // 感知色标：以 I₀ 为基准开根，1.0 对应 0.67（中亮），暗环与亮环都能分辨
+    const t = Math.min(1, Math.sqrt(Math.min(I[i], 4) / 4));
+    let r, g, b;
+    if (t < 0.18){ const s = t/0.18;      r = 4+8*s;    g = 8+24*s;   b = 16+44*s; }
+    else if (t < 0.40){ const s = (t-0.18)/0.22; r = 12+16*s; g = 32+64*s; b = 60+90*s; }
+    else if (t < 0.62){ const s = (t-0.40)/0.22; r = 28+42*s; g = 96+104*s; b = 150+70*s; }
+    else if (t < 0.82){ const s = (t-0.62)/0.20; r = 70+120*s; g = 200+50*s; b = 220+30*s; }
+    else { const s = (t-0.82)/0.18; r = 190+65*s; g = 250+5*s; b = 250+5*s; }
+    const o = i*4; d[o] = r; d[o+1] = g; d[o+2] = b; d[o+3] = 255;
+  }
+  gOff.putImageData(img, 0, 0);
+  gScr.clearRect(0, 0, W, H);
+  gScr.imageSmoothingEnabled = true;
+  gScr.drawImage(offScr, 0, 0, W, H);
+  // 选点十字
+  const cx = W/2 + P.px / (FIELD.Lx/2) * (W/2);
+  const cy = H/2 + P.py / (FIELD.Lx/2) * (H/2);
+  gScr.strokeStyle = 'rgba(255,255,255,.85)'; gScr.lineWidth = 1;
+  gScr.beginPath();
+  gScr.moveTo(cx-20, cy); gScr.lineTo(cx-7, cy); gScr.moveTo(cx+7, cy); gScr.lineTo(cx+20, cy);
+  gScr.moveTo(cx, cy-20); gScr.lineTo(cx, cy-7); gScr.moveTo(cx, cy+7); gScr.lineTo(cx, cy+20);
+  gScr.stroke();
+  gScr.strokeStyle = '#f2b544'; gScr.lineWidth = 1.2;
+  gScr.beginPath(); gScr.arc(cx, cy, 7, 0, 7); gScr.stroke();
+  gScr.beginPath(); gScr.arc(cx, cy, 1.8, 0, 7); gScr.fillStyle = '#f2b544'; gScr.fill();
+  // 泊松亮斑注解（只在圆屏模式）
+  if (P.mode === 'e'){
+    const ax = cx, ay = cy + 96;
+    gScr.strokeStyle = 'rgba(242,181,68,.85)'; gScr.lineWidth = 1;
+    gScr.setLineDash([3, 3]);
+    gScr.beginPath(); gScr.arc(cx, cy, 16, 0, 7); gScr.stroke();
+    gScr.beginPath(); gScr.moveTo(cx + 12, cy + 12); gScr.lineTo(cx + 34, cy + 34); gScr.stroke();
+    gScr.setLineDash([]);
+    gScr.fillStyle = 'rgba(6,10,18,.72)'; gScr.fillRect(cx + 30, cy + 34, 96, 15);
+    gScr.fillStyle = '#f2b544'; gScr.font = '10.5px ui-monospace,monospace';
+    gScr.fillText('泊松亮斑 I≈1', cx + 34, cy + 45);
+  }
+  // 尺度条
+  const barMM = FIELD.Lx / 5, barPx = W / 5;
+  gScr.fillStyle = 'rgba(6,10,18,.72)'; gScr.fillRect(10, H-30, barPx+16, 20);
+  gScr.strokeStyle = 'rgba(230,240,255,.85)'; gScr.lineWidth = 1.4;
+  gScr.beginPath(); gScr.moveTo(14, H-15); gScr.lineTo(14+barPx, H-15); gScr.stroke();
+  gScr.beginPath(); gScr.moveTo(14, H-19); gScr.lineTo(14, H-11);
+  gScr.moveTo(14+barPx, H-19); gScr.lineTo(14+barPx, H-11); gScr.stroke();
+  gScr.fillStyle = 'rgba(230,240,255,.9)'; gScr.font = '10px ui-monospace,monospace';
+  gScr.fillText(barMM.toFixed(2) + ' mm', 16+barPx, H-12);
+  // 色标
+  const cw = 66, ch = 7, cxp = W-14-cw, cyp = H-16;
+  for (let i = 0; i < cw; i++){
+    const t = i/(cw-1);
+    gScr.fillStyle = t < 0.5 ? 'rgba(40,120,190,'+(0.35+t)+')' : 'rgba(150,230,245,'+(0.55+t*0.45)+')';
+    gScr.fillRect(cxp+i, cyp, 1, ch);
+  }
+  gScr.fillStyle = 'rgba(220,235,250,.85)'; gScr.font = '9.5px ui-monospace,monospace';
+  gScr.fillText('0', cxp, cyp-3); gScr.fillText('I/I₀ ≥ 4', cxp+cw-40, cyp-3);
+}
+
+/* ---- ① 光路剖面 ---- */
+function drawRay(ph){
+  const [W, H] = dims(cvRay);
+  gRay.clearRect(0, 0, W, H);
+  const LZ = lz(), r1 = Math.sqrt(LZ);
+  const top = 26, bot = H - 132;
+  const yMid = (top + bot) / 2;
+  const xAp = W * 0.40, xScr = W * 0.84;
+  const yMaxMM = Math.max(P.a * 0.62, r1 * 6.0, 1e-6);
+  const sy = (bot - top) * 0.46 / yMaxMM;
+  const Y = mm => yMid - mm * sy;
+
+  // 横向参考线（每 1 带半径）
+  gRay.strokeStyle = 'rgba(80,120,170,.10)'; gRay.lineWidth = 1;
+  for (let i = -6; i <= 6; i++){
+    const y = Y(i * r1);
+    if (y > top && y < bot){ gRay.beginPath(); gRay.moveTo(16, y); gRay.lineTo(W-8, y); gRay.stroke(); }
+  }
+  // 入射平面波
+  gRay.lineWidth = 1.4;
+  for (let k = 0; k < 4; k++){
+    gRay.strokeStyle = 'rgba(90,200,235,' + (0.5 - k*0.09) + ')';
+    const x = 20 + k * 18;
+    gRay.beginPath(); gRay.moveTo(x, Y(yMaxMM*0.92)); gRay.lineTo(x, Y(-yMaxMM*0.92)); gRay.stroke();
+  }
+  gRay.strokeStyle = 'rgba(120,215,245,.9)'; gRay.lineWidth = 1.4;
+  gRay.beginPath(); gRay.moveTo(88, yMid); gRay.lineTo(xAp-6, yMid); gRay.stroke();
+  gRay.beginPath(); gRay.moveTo(xAp-4, yMid); gRay.lineTo(xAp-13, yMid-4.5); gRay.lineTo(xAp-13, yMid+4.5);
+  gRay.closePath(); gRay.fillStyle = 'rgba(120,215,245,.9)'; gRay.fill();
+
+  // 挡板剖面（逐像素）
+  for (let y = top; y < bot; y++){
+    const mm = (yMid - y) / sy;
+    const m = maskAt(0, mm) > 0.5;
+    gRay.fillStyle = m ? 'rgba(80,225,190,.95)' : 'rgba(255,105,105,.95)';
+    gRay.fillRect(xAp - 2.5, y, 5, 1);
+  }
+  gRay.strokeStyle = 'rgba(150,190,225,.28)'; gRay.lineWidth = 1;
+  gRay.beginPath(); gRay.moveTo(xAp, top); gRay.lineTo(xAp, bot); gRay.stroke();
+
+  // 半波带边界
+  gRay.font = '9.5px ui-monospace,monospace';
+  for (let k = 1; k <= 8; k++){
+    const r = Math.sqrt(k * LZ), y1 = Y(r), y2 = Y(-r);
+    if (y1 < top || y2 > bot) break;
+    gRay.strokeStyle = 'rgba(160,210,255,.26)'; gRay.setLineDash([2,4]); gRay.lineWidth = 1;
+    gRay.beginPath(); gRay.moveTo(xAp+4, y1); gRay.lineTo(xAp+30, y1);
+    gRay.moveTo(xAp+4, y2); gRay.lineTo(xAp+30, y2); gRay.stroke(); gRay.setLineDash([]);
+    gRay.fillStyle = 'rgba(160,210,255,.5)';
+    gRay.fillText('r' + k, xAp+33, y1+3);
+  }
+
+  // 衍射锥
+  const yA = Math.min(yMaxMM*0.92, 6.2*r1);
+  gRay.beginPath();
+  gRay.moveTo(xAp, Y(yA)); gRay.lineTo(xScr, Y(0)); gRay.lineTo(xAp, Y(-yA)); gRay.closePath();
+  gRay.fillStyle = 'rgba(70,190,230,.09)'; gRay.fill();
+  gRay.strokeStyle = 'rgba(90,210,240,.38)'; gRay.lineWidth = 1.1; gRay.stroke();
+
+  // 屏
+  gRay.strokeStyle = 'rgba(200,230,255,.8)'; gRay.lineWidth = 3;
+  gRay.beginPath(); gRay.moveTo(xScr, top+6); gRay.lineTo(xScr, bot); gRay.stroke();
+  gRay.fillStyle = 'rgba(200,230,255,.85)'; gRay.font = '10.5px ui-monospace,monospace';
+  gRay.fillText('屏', xScr-16, top+2);
+  gRay.fillStyle = 'rgba(150,190,230,.85)'; gRay.fillText('挡板', xAp-22, top+2);
+
+  // z 标尺
+  gRay.strokeStyle = 'rgba(242,181,68,.8)'; gRay.lineWidth = 1;
+  gRay.beginPath(); gRay.moveTo(xAp, bot+22); gRay.lineTo(xScr, bot+22);
+  gRay.moveTo(xAp, bot+17); gRay.lineTo(xAp, bot+27);
+  gRay.moveTo(xScr, bot+17); gRay.lineTo(xScr, bot+27); gRay.stroke();
+  gRay.fillStyle = '#f2b544'; gRay.font = '10.5px ui-monospace,monospace';
+  gRay.fillText('z = ' + P.z.toFixed(0) + ' mm', (xAp+xScr)/2 - 38, bot+17);
+
+  // 左下角数据
+  const rows = [
+    ['λ', P.lam.toFixed(0) + ' nm'],
+    ['r₁ = √(λz)', r1.toFixed(4) + ' mm'],
+    ['a', P.a.toFixed(2) + ' mm'],
+    ['剖面半高', yMaxMM.toFixed(2) + ' mm']
+  ];
+  gRay.font = '10px ui-monospace,monospace';
+  rows.forEach((L, i) => {
+    const y = H - 84 + i*19;
+    gRay.fillStyle = 'rgba(120,150,185,.9)'; gRay.fillText(L[0], 12, y);
+    gRay.fillStyle = '#dbe6f4'; gRay.fillText(L[1], 108, y);
+  });
+  // 图例
+  gRay.fillStyle = 'rgba(80,225,190,.95)'; gRay.fillRect(12, H-12, 14, 3);
+  gRay.fillStyle = 'rgba(150,175,205,.9)'; gRay.font = '9.5px ui-monospace,monospace';
+  gRay.fillText('透光', 30, H-8);
+  gRay.fillStyle = 'rgba(255,105,105,.95)'; gRay.fillRect(70, H-12, 14, 3);
+  gRay.fillStyle = 'rgba(150,175,205,.9)'; gRay.fillText('遮挡', 88, H-8);
+}
+
+/* ---- ③ 相量图 ---- */
+function drawPhasor(ph){
+  const [W, H] = dims(cvPh);
+  gPh.clearRect(0, 0, W, H);
+  const phH = ph.unbounded ? Math.min(H - 96, 300) : Math.min(H - 96, 360);
+  let ext = 1e-9;
+  for (const z of ph.path) if (z[2] <= (ph.unbounded ? 9 : 1e9)) ext = Math.max(ext, Math.abs(z[0]), Math.abs(z[1]));
+  ext = Math.max(ext, ph.mag, 1/Math.PI) * 1.15;
+  const S = Math.min(W, phH) * 0.40 / ext;
+  const cx = W * 0.50, cy = phH * 0.52;
+  const X = v => cx + v * S, Y = v => cy - v * S;
+
+  // 轴
+  gPh.strokeStyle = 'rgba(90,130,180,.20)'; gPh.lineWidth = 1;
+  gPh.beginPath(); gPh.moveTo(14, cy); gPh.lineTo(W-14, cy);
+  gPh.moveTo(cx, 14); gPh.lineTo(cx, phH); gPh.stroke();
+  gPh.fillStyle = 'rgba(120,150,185,.6)'; gPh.font = '9.5px ui-monospace,monospace';
+  gPh.fillText('Re', W-28, cy-6); gPh.fillText('Im', cx+6, 20);
+
+  // A₀ 参考圆
+  gPh.strokeStyle = 'rgba(242,181,68,.30)'; gPh.setLineDash([4,4]);
+  gPh.beginPath(); gPh.arc(cx, cy, (1/Math.PI)*S, 0, 7); gPh.stroke(); gPh.setLineDash([]);
+
+  // 螺旋
+  const uDraw = ph.unbounded ? 9 : ph.uTop;
+  let prev = ph.path[0];
+  for (let i = 1; i < ph.path.length; i++){
+    const z = ph.path[i];
+    if (z[2] > uDraw) break;
+    const band = Math.floor((prev[2] + z[2]) / 2);
+    gPh.strokeStyle = ZC[band % ZC.length];
+    gPh.lineWidth = 1.7; gPh.globalAlpha = 0.95;
+    gPh.beginPath(); gPh.moveTo(X(prev[0]), Y(prev[1])); gPh.lineTo(X(z[0]), Y(z[1])); gPh.stroke();
+    prev = z;
+  }
+  gPh.globalAlpha = 1;
+
+  // 逐带弦（累进图形）
+  let accR = 0, accI = 0, shown = 0;
+  ph.zoneSeg.forEach((seg, k) => {
+    if (!seg || Math.hypot(seg[0], seg[1]) < 1e-7) return;
+    if (k > 7) return;
+    const r0 = accR, i0 = accI; accR += seg[0]; accI += seg[1];
+    gPh.strokeStyle = ZC[k % ZC.length]; gPh.globalAlpha = 0.5; gPh.lineWidth = 1.3;
+    gPh.setLineDash([2,3]);
+    gPh.beginPath(); gPh.moveTo(X(r0), Y(i0)); gPh.lineTo(X(accR), Y(accI)); gPh.stroke();
+    gPh.setLineDash([]); gPh.globalAlpha = 1; shown++;
+  });
+
+  // 合振幅
+  gPh.strokeStyle = '#f2b544'; gPh.lineWidth = 2.4;
+  gPh.beginPath(); gPh.moveTo(X(0), Y(0)); gPh.lineTo(X(ph.re), Y(ph.im)); gPh.stroke();
+  gPh.fillStyle = '#f2b544';
+  gPh.beginPath(); gPh.arc(X(ph.re), Y(ph.im), 4, 0, 7); gPh.fill();
+  gPh.beginPath(); gPh.arc(cx, cy, 3.2, 0, 7); gPh.fillStyle = '#8ea3bd'; gPh.fill();
+  // 端点标注
+  gPh.fillStyle = 'rgba(242,181,68,.95)'; gPh.font = '10px ui-monospace,monospace';
+  gPh.fillText('A′', X(ph.re) + 7, Y(ph.im) - 6);
+
+  // 读数
+  const y0 = phH + 26;
+  gPh.font = '12.5px ui-monospace,monospace';
+  gPh.fillStyle = '#f2b544';
+  gPh.fillText("A′/A₀ = " + ph.A.toFixed(3), 16, y0);
+  gPh.fillStyle = '#5ee0a0';
+  gPh.fillText("I′/I₀ = " + (ph.A*ph.A).toFixed(3), 16, y0 + 19);
+  gPh.fillStyle = 'rgba(130,160,195,.9)'; gPh.font = '10px ui-monospace,monospace';
+  const kTxt = ph.unbounded ? 'k → ∞（半周期平均取极限）' : 'k = ' + ph.uTop.toFixed(2) + ' 带';
+  gPh.fillText(kTxt, 16, y0 + 36);
+  gPh.fillText(ph.unbounded ? '注意：u ≥ ' + uDraw + ' 的圈已淡出' : '每转半圈 = 一个半波带',
+    W - (ph.unbounded ? 176 : 140), y0 + 36);
+}
+
+
+/* ============ 界面 + 主循环 ============ */
+const el = {
+  modes:$('#modes'), rA:$('#rA'), rZ:$('#rZ'), rL:$('#rL'),
+  vA:$('#vA'), vZ:$('#vZ'), vL:$('#vL'),
+  oK:$('#oK'), oA:$('#oA'), oI:$('#oI'), oIf:$('#oIf'), oD:$('#oD'),
+  scrInfo:$('#scrInfo'), phInfo:$('#phInfo'), rayInfo:$('#rayInfo'), rayNote:$('#rayNote'),
+  modeHint:$('#modeHint')
+};
+let ph = null;
+
+function buildModes(){
+  el.modes.innerHTML = '';
+  MODES.forEach(m => {
+    const b = document.createElement('button');
+    b.textContent = m.name; b.dataset.k = m.k; b.title = m.tip;
+    if (m.k === P.mode) b.classList.add('on');
+    b.onclick = () => {
+      P.mode = m.k;
+      [...el.modes.children].forEach(c => c.classList.toggle('on', c.dataset.k === m.k));
+      update();
+    };
+    el.modes.appendChild(b);
+  });
+}
+
+function readouts(ph, phFft){
+  const iFFT = fieldAt(P.px, P.py);
+  const iph = ph.A * ph.A;
+  const dev = iph > 1e-9 ? Math.abs(iFFT - iph) / iph * 100 : 0;
+  el.oA.textContent = ph.A.toFixed(3);
+  el.oI.textContent = iph.toFixed(3);
+  el.oIf.textContent = iFFT.toFixed(3);
+  el.oD.textContent = (dev < 0.05 ? '0.0' : dev.toFixed(1)) + '%';
+  el.oD.className = dev < 6 ? 'ok' : (dev < 20 ? 'warm' : 'dim');
+  // 带数
+  const LZ = lz();
+  let kTxt;
+  if (P.mode === 'hole') kTxt = (Math.pow(P.a/2, 2) / LZ).toFixed(2);
+  else if (P.mode === 'slit') kTxt = (Math.pow(P.a/2, 2) / LZ).toFixed(2);
+  else kTxt = modeBounded() ? ph.uTop.toFixed(1) + ' 带' : '无界';
+  el.oK.textContent = kTxt;
+  el.scrInfo.textContent = '窗 ' + FIELD.Lx.toFixed(2) + ' mm · 峰 ' + FIELD.iMax.toFixed(2);
+  el.phInfo.textContent = 'P=(' + P.px.toFixed(3) + ', ' + P.py.toFixed(3) + ') mm';
+  el.rayInfo.textContent = 'k₁=' + (Math.sqrt(LZ)).toFixed(3) + ' mm';
+  const md = MODES.find(m => m.k === P.mode);
+  el.rayNote.textContent = md.tip;
+  if (el.modeHint) el.modeHint.textContent = md.name + ' · ' + md.tip;
+}
+
+let dirty = false, raf = null;
+function schedule(){
+  dirty = true;
+  if (raf) return;
+  raf = requestAnimationFrame(() => { raf = null; if (dirty){ dirty = false; update(); } });
+}
+
+function update(){
+  fitAll();
+  computeField();
+  ph = phasor(P.px, P.py);
+  window.__ph = ph;
+  drawScreen(); drawRay(ph); drawPhasor(ph);
+  readouts(ph);
+}
+
+/* 滑块 */
+function bindSliders(){
+  const map = [
+    ['rA', 'a',  v => v.toFixed(2) + ' mm', 'vA'],
+    ['rZ', 'z',  v => v.toFixed(0) + ' mm', 'vZ'],
+    ['rL', 'lam',v => v.toFixed(0) + ' nm', 'vL']
+  ];
+  map.forEach(([id, key, fmt, lbl]) => {
+    const r = el[id], out = el[lbl];
+    r.addEventListener('input', () => {
+      P[key] = parseFloat(r.value);
+      out.textContent = fmt(P[key]);
+      schedule();
+    });
+    out.textContent = fmt(P[key]);
+  });
+}
+/* 点选屏上 P */
+function bindPick(){
+  const pick = e => {
+    const b = cvScr.getBoundingClientRect();
+    const [W, H] = dims(cvScr);
+    const half = FIELD.Lx * 0.5;
+    P.px = ((e.clientX - b.left) / b.width * W - W/2) / (W/2) * half;
+    P.py = ((e.clientY - b.top) / b.height * H - H/2) / (H/2) * half;
+    const r = Math.hypot(P.px, P.py);
+    if (r > half){ const s = half/r; P.px *= s; P.py *= s; }
+    schedule();
+  };
+  cvScr.style.cursor = 'crosshair';
+  cvScr.addEventListener('pointerdown', e => {
+    cvScr.setPointerCapture(e.pointerId); pick(e);
+    const mv = ev => pick(ev);
+    const up = () => {
+      cvScr.removeEventListener('pointermove', mv);
+      cvScr.removeEventListener('pointerup', up);
+    };
+    cvScr.addEventListener('pointermove', mv);
+    cvScr.addEventListener('pointerup', up);
+  });
+}
+
+/* ---- 数值自检：与解析/半解析结论对照 ---- */
+function check(){
+  const keep = { mode:P.mode, a:P.a, px:P.px, py:P.py };
+  const out = [];
+  const run = (mode, label, extra) => {
+    P.mode = mode; P.px = 0; P.py = 0;
+    if (extra) Object.assign(P, extra);
+    computeField();
+    const p = phasor(0, 0);
+    out.push({ case: label, A: +p.A.toFixed(4), I_phasor: +(p.A*p.A).toFixed(4),
+               I_fft: +fieldAt(0, 0).toFixed(4) });
+  };
+  run('free', '自由传播（解析 I=1）');
+  run('a',    '第2带前半（解析 A=√2, I=2）');
+  run('c',    '右半+第2带（解析 I=1）');
+  run('d',    '右半+第1带（解析 I=1）');
+  run('e',    '圆屏 1.5 带（泊松斑，解析 I=1）');
+  run('f',    '挡左下1/4（解析 I=0.5625）');
+  run('hole', '圆孔 u≤1（第一带全透，解析 I=4）', { a: 2 * Math.sqrt(lz()) });
+  run('zp',   '波带片 8 带内奇带全透');
+  P.mode = keep.mode; P.a = keep.a; P.px = keep.px; P.py = keep.py;
+  update();
+  return out;
+}
+
+/* 交付自检用的隐藏节点 */
+function makeResult(){
+  let d = document.getElementById('result');
+  if (!d){ d = document.createElement('pre'); d.id = 'result';
+    d.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(d); }
+  return d;
+}
+
+function boot(){
+  cvScr.width = cvScr.height = 360;
+  const qm = new URLSearchParams(location.search).get('m');
+  if (qm && MODES.some(m => m.k === qm)) P.mode = qm;
+  buildModes(); bindSliders(); bindPick();
+  window.addEventListener('resize', () => { clearTimeout(window.__rt);
+    window.__rt = setTimeout(() => { fitAll(); drawScreen(); drawRay(window.__ph || ph); drawPhasor(window.__ph || ph); }, 120); });
+  update();
+  window.__fl = {
+    P, MODES, FIELD,
+    check: () => { const r = check(); makeResult().textContent = JSON.stringify(r); return r; },
+    setMode: k => { P.mode = k;
+      [...el.modes.children].forEach(c => c.classList.toggle('on', c.dataset.k === k)); update(); },
+    setParam: (k, v) => {
+      P[k] = v;
+      if (k === 'a') el.rA.value = v, el.vA.textContent = v.toFixed(2) + ' mm';
+      if (k === 'z') el.rZ.value = v, el.vZ.textContent = v.toFixed(0) + ' mm';
+      if (k === 'lam') el.rL.value = v, el.vL.textContent = v.toFixed(0) + ' nm';
+      update();
+    },
+    update, phasor, fieldAt
+  };
+  document.documentElement.dataset.ready = '1';
+  if (location.search.indexOf('check') >= 0){
+    setTimeout(() => {
+      try { window.__fl.check(); }
+      catch (e) { makeResult().textContent = 'ERR ' + e.message; }
+    }, 60);
+  }
+}
+boot();
+
+</script>
+</body>
+</html>
