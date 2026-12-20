@@ -1,5 +1,7 @@
 # OPTICS//60 · 光学一小时急救
 
+线上：https://jige-nitaimei.github.io/optics-sprint/
+
 这是和复变函数站完全分开的光学项目，专为“明天就考、只有 1 小时、基础很差”的场景做。
 
 ## 用法
